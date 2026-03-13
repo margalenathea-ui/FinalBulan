@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bintang & Bulan</title>
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background: radial-gradient(circle at top, #1b1f4b, #090b1f);
+  font-family: Arial, sans-serif;
+  overflow:hidden;
+  color:white;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+    radial-gradient(1px 1px at 90% 60%, #fff, transparent),
+    radial-gradient(1px 1px at 10% 70%, #fff, transparent);
+  opacity:0.6;
+  animation: twinkle 6s infinite alternate;
+  pointer-events:none;
+}
+@keyframes twinkle{from{opacity:0.3} to{opacity:0.8}}
+.container{text-align:center; width:100%;}
+#passwordArea{position:absolute; top:45%; left:50%; transform:translate(-50%,-50%); text-align:center;}
+#passwordInput{padding:10px 15px; border-radius:10px; border:none; font-size:16px; margin-right:10px;}
+#passwordBtn{padding:10px 18px; border:none; border-radius:20px; background:#ffd6e8; color:#5a0033; font-size:14px; cursor:pointer;}
+#errorMsg{color:#ff6961; margin-top:10px; font-size:14px; opacity:0.85;}
+#hint{margin-bottom:20px; font-size:16px; opacity:0.85; transition: opacity 1.5s ease;}
+.area{position:relative; width:300px; height:180px; margin:auto;}
+#moon{position:absolute; right:20px; top:40px; font-size:80px; filter: drop-shadow(0 0 12px #ffeaa7); transition: transform 1.5s ease, opacity 1.5s ease; z-index:3;}
+#star{position:absolute; left:20px; top:60px; font-size:80px; cursor:grab; user-select:none; filter: drop-shadow(0 0 10px #ffd86b); z-index:4;}
+#peekStar{position:absolute; top:40px; right:55px; font-size:80px; opacity:0; transform: translateX(-30px); transition: opacity 1.2s ease, transform 1.2s ease; z-index:2;}
+#content{display:none; margin-top:30px;}
+button{padding:10px 18px; border:none; border-radius:20px; background:#ffd6e8; color:#5a0033; font-size:14px; cursor:pointer;}
+#story{position:absolute; top:45%; left:50%; transform: translate(-50%, -50%); font-size:20px; width:85%; opacity:0; transition: opacity 1.5s ease; z-index:10; pointer-events:auto;}
+.glow{text-shadow: 0 0 8px #ffb6c1, 0 0 12px #ff69b4, 0 0 20px #ff1493;}
+.typewriter{display:inline-block; border-right:2px solid white; white-space:nowrap; overflow:hidden; animation: typing 3s steps(40) forwards;}
+@keyframes typing{from{width:0} to{width:100%}}
+.moon-morph{animation: morph 1.2s ease forwards;}
+@keyframes morph{0%{filter: drop-shadow(0 0 12px #ffeaa7);}50%{filter: drop-shadow(0 0 28px #fff2b0) brightness(1.3);}100%{filter: drop-shadow(0 0 18px #fff7c2);}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- PASSWORD AREA -->
+  <div id="passwordArea">
+    <input type="password" id="passwordInput" placeholder="Password nya dulu boss">
+    <button id="passwordBtn">Masuk</button>
+    <div id="errorMsg"></div>
+  </div>
+
+  <!-- BINTANG-BULAN -->
+  <div id="hint" style="display:none;">✨ Seret bintang ke bulan untuk membuka ✨</div>
+  <div class="area" id="area" style="display:none;">
+    <div id="moon">🌙</div>
+    <div id="peekStar">⭐</div>
+    <div id="star">⭐</div>
+  </div>
+  <div id="content" style="display:none;">
+    <button onclick="nextScene()">Lanjut →</button>
+  </div>
+  <div id="story"></div>
+</div>
+
+<!-- AUDIO -->
+<audio id="unlockSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6cbb1b1f36.mp3"></audio>
+<audio id="bgm1" loop>
+  <source src="https://github.com/margalenathea-ui/lagu/raw/refs/heads/main/Nadhif%20Basalamah%20-%20kota%20ini%20tak%20sama%20tanpamu%20Official%20Lyric%20Video.mp3" type="audio/mpeg">
+</audio>
+<audio id="bgm2">
+  <source src="https://github.com/margalenathea-ui/Dada/raw/refs/heads/main/Dada.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const star = document.getElementById("star");
+const moon = document.getElementById("moon");
+const area = document.getElementById("area");
+const content = document.getElementById("content");
+const hint = document.getElementById("hint");
+const unlockSound = document.getElementById("unlockSound");
+const bgm1 = document.getElementById("bgm1");
+const bgm2 = document.getElementById("bgm2");
+const peekStar = document.getElementById("peekStar");
+const story = document.getElementById("story");
+
+const passwordArea = document.getElementById("passwordArea");
+const passwordInput = document.getElementById("passwordInput");
+const passwordBtn = document.getElementById("passwordBtn");
+const errorMsg = document.getElementById("errorMsg");
+
+let dragging=false, unlocked=false;
+
+/* PASSWORD CHECK */
+passwordBtn.addEventListener("click",()=>{
+  if(passwordInput.value==="0309"){
+    passwordArea.style.display="none";
+    hint.style.display="block";
+    area.style.display="block";
+  }else{
+    errorMsg.innerText="Salah ndull";
+  }
+});
+
+/* DRAG */
+star.addEventListener("touchstart",()=>dragging=true);
+star.addEventListener("touchend",()=>dragging=false);
+star.addEventListener("mousedown",()=>dragging=true);
+star.addEventListener("mouseup",()=>dragging=false);
+area.addEventListener("touchmove",moveStar);
+area.addEventListener("mousemove",moveStar);
+function moveStar(e){
+  if(!dragging || unlocked) return;
+  let x,y;
+  if(e.touches){x=e.touches[0].clientX;y=e.touches[0].clientY;}
+  else{x=e.clientX;y=e.clientY;}
+  const rect=area.getBoundingClientRect();
+  star.style.left=(x-rect.left-40)+"px";
+  star.style.top =(y-rect.top-40)+"px";
+  checkUnlock();
+}
+function checkUnlock(){
+  const s=star.getBoundingClientRect();
+  const m=moon.getBoundingClientRect();
+  if(s.left<m.right && s.right>m.left && s.top<m.bottom && s.bottom>m.top){
+    unlock();
+  }
+}
+function unlock(){
+  unlocked=true;
+  hint.innerText="✨ Terhubung ✨";
+  star.style.display="none";
+  unlockSound.play();
+  bgm1.volume=0.6;
+  bgm1.play().catch(()=>{});
+  // NOTIF VOLUME
+  alert("Naikkan volume ne ndisik boss😋");
+  setTimeout(()=>content.style.display="block",600);
+}
+
+/* SCENE */
+function nextScene(){
+  content.style.display="none";
+  setTimeout(()=>{
+    moon.classList.add("moon-morph");
+    moon.innerText="🌕";
+    setTimeout(()=>moon.style.transform="translateX(-90px)",1200);
+    setTimeout(()=>{
+      peekStar.style.opacity="1";
+      peekStar.style.transform="translateX(0)";
+    },2000);
+    setTimeout(()=>{
+      moon.style.opacity="0";
+      peekStar.style.opacity="0";
+      hint.style.opacity="0";
+    },6000);
+    setTimeout(startStory,8000);
+  },2000);
+}
+
+/* STORY */
+const texts=[
+  "Diantara jutaan benda langit, pada akhirnya Bintang memilih Bulan",
+  "Bulan itu berbeda dan itu pilihan nya",
+  "Terimakasih Bulan!",
+  "Tetaplah hadir",
+  "Bumi masih butuh sinarmu",
+  "Matahari masih ingin menyinari mu",
+  "dan Bintang masih ingin melihat indahnya sinarmu",
+  "Jangan pernah merasa sendiri."
+];
+let index=0;
+function startStory(){
+  area.style.pointerEvents="none";
+  showStory();
+}
+function showStory(){
+  story.innerText=texts[index];
+  story.style.opacity="1";
+  setTimeout(()=>{
+    story.style.opacity="0";
+    index++;
+    if(index<texts.length){
+      setTimeout(showStory,1500);
+    } else {
+      setTimeout(showPromise,1500);
+    }
+  },4000);
+}
+
+/* PROMISE */
+function showPromise(){
+  story.innerText="Ambil bolpoin di kotak itu, berjanjilah tetap bersinar, dan tandatangani di halaman 62";
+  story.style.opacity="1";
+  setTimeout(()=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.innerText="Sudah tandatangan";
+    btn.style.marginTop="25px";
+    btn.onclick=showFinalTexts;
+    story.appendChild(document.createElement("br"));
+    story.appendChild(btn);
+  },1000);
+}
+
+/* FINAL TEXTS + 2nd MUSIC + EFFECTS */
+function showFinalTexts(){
+  const finalTexts=[
+    "Simpan baik-baik buku ini yaaa!",
+    "Dan jika suatu hari Bulan merasa lelah, ingatlah Bulan pernah berjanji",
+    "Bulan akan tetap bersinar",
+    "Karena Bulan takkan pernah sendirian",
+    "Tapi ini semua bukan tentang Bulan",
+    "Tentang seseorang yang ku anggap seperti Bulan..",
+    "Rintan Ramadhani",
+    "Dada Rintan👋🏻",
+    "Tamat?"
+  ];
+  const durations=[2500,3500,2500,2500,3500,4000,5000,14000,5000]; 
+  let i=0;
+
+  function showNext(){
+    if(i<finalTexts.length){
+      story.style.opacity="0";
+      setTimeout(()=>{
+        story.innerText = finalTexts[i];
+        story.style.opacity="1";
+
+        // efek glow untuk "Rintan Ramadhani"
+        //if(finalTexts[i]==="Rintan Ramadhani") //story.classList.add("glow");
+
+        // mulai bgm2 dengan fade-in saat "Dada Rintan👋🏻"
+        if(finalTexts[i]==="Dada Rintan👋🏻"){
+          bgm2.volume = 0.4;
+          bgm2.currentTime=0;
+          bgm2.play();
+          // fade-in bgm2
+          let fadeInterval = setInterval(()=>{
+            if(bgm2.volume<0.9) bgm2.volume+=0.2;
+            else clearInterval(fadeInterval);
+          },200);
+          bgm1.volume = 0.2;
+          bgm2.onended = ()=>{ bgm1.volume = 0.9; }
+        }
+
+        // pas "Tamat?" geser ke atas dan typewriter teks baru
+        if(finalTexts[i]==="Tamat?"){
+          story.style.transition="transform 1s ease";
+          story.style.transform="translate(-50%, -70%)";
+          setTimeout(()=>{
+            const newText = document.createElement("span");
+            newText.className="typewriter";
+            newText.innerText="'LUCU', Yogyakarta 30 Maret 2026";
+            story.parentNode.appendChild(newText);
+          },5000);
+        }
+
+        i++;
+        setTimeout(showNext,durations[i-1]);
+      },500);
+    }
+  }
+  showNext();
+}
+</script>
+</body>
+</html>
